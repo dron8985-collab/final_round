@@ -1,0 +1,50 @@
+name: tasks-tracker-system
+
+services:
+  # Инфраструктура: База данных
+  db:
+    image: dockerhub.timeweb.cloud/library/postgres:16-alpine
+    container_name: tracker-db
+    restart: always
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "123"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "5442:5432"
+
+  # Сервис 1: Задачи (.NET)
+  tasks-service:
+    build:
+      context: ./tasks-service
+      dockerfile: Dockerfile
+    container_name: tracker-tasks-api
+    ports:
+      - "8090:8080"
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=app;Username=postgres;Password=123
+    depends_on:
+      - db
+
+  # Сервис 2: Пользователи (Python)
+  users-service:
+    build:
+      context: ./users-service
+      dockerfile: Dockerfile
+    container_name: tracker-users-api
+    ports:
+      - "5011:5001"
+
+  # Сервис 3: Уведомления (Python)
+  notifications-service:
+    build:
+      context: ./notifications-service
+      dockerfile: Dockerfile
+    container_name: tracker-notifications-api
+    ports:
+      - "5012:5002"
+
+volumes:
+  db_data:
